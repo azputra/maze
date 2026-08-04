@@ -270,19 +270,6 @@ export class KidsChessGame {
     return (color === 'w' && toRow === 0) || (color === 'b' && toRow === 7);
   }
 
-  showPassTo(color) {
-    this.passBanner = {
-      color,
-      text: `Serahkan HP ke ${this.playerLabel(color)}`,
-    };
-    if (this.passTimer) clearTimeout(this.passTimer);
-    this.passTimer = setTimeout(() => {
-      this.passBanner = null;
-      this.passTimer = null;
-      this.render();
-    }, 1600);
-  }
-
   recordResult(winner, reason) {
     const key = winner === 'draw' ? 'draw' : winner;
     this.stats.wins[key] = (this.stats.wins[key] || 0) + 1;
@@ -332,15 +319,13 @@ export class KidsChessGame {
       this.message = `♟️ SKAK MAT! ${this.playerLabel(winner)} menang!`;
       this.recordResult(winner, 'checkmate');
     } else if (opponentInCheck) {
-      this.message = `⚠️ SKAK untuk ${this.playerLabel(this.turn)}! ${msg}`;
-      this.showPassTo(nextTurn);
+      this.message = `⚠️ SKAK! ${msg}`;
     } else if (!this.hasAnyLegalMove(this.turn)) {
       this.gameOver = { winner: 'draw', reason: 'stalemate' };
       this.message = '🤝 Seri — tidak ada gerakan legal!';
       this.recordResult('draw', 'stalemate');
     } else {
-      this.message = `${msg} · Giliran ${this.playerLabel(nextTurn)}`;
-      this.showPassTo(nextTurn);
+      this.message = msg;
     }
 
     this.render();
@@ -348,13 +333,6 @@ export class KidsChessGame {
 
   onSquareClick(row, col) {
     if (this.gameOver || this.pendingPromotion) return;
-    if (this.passBanner) {
-      this.passBanner = null;
-      if (this.passTimer) {
-        clearTimeout(this.passTimer);
-        this.passTimer = null;
-      }
-    }
 
     const piece = this.board[row][col];
     if (this.selected) {
@@ -440,22 +418,6 @@ export class KidsChessGame {
     return pieces.map((p) => `<span class="chess-cap-piece">${PIECES[p].emoji}</span>`).join('');
   }
 
-  /** Visual board order: current player's pieces at the bottom */
-  getDisplayOrder() {
-    if (this.turn === 'b') {
-      return {
-        rowOrder: [7, 6, 5, 4, 3, 2, 1, 0],
-        colOrder: [7, 6, 5, 4, 3, 2, 1, 0],
-        flipped: true,
-      };
-    }
-    return {
-      rowOrder: [0, 1, 2, 3, 4, 5, 6, 7],
-      colOrder: [0, 1, 2, 3, 4, 5, 6, 7],
-      flipped: false,
-    };
-  }
-
   startWithNames(nameW, nameB) {
     this.players.w.name = (nameW || 'Putih').trim().slice(0, 12) || 'Putih';
     this.players.b.name = (nameB || 'Hitam').trim().slice(0, 12) || 'Hitam';
@@ -477,7 +439,7 @@ export class KidsChessGame {
         <div class="menu-content menu-wide">
           <div class="logo chess-logo-3d">♟️</div>
           <h1>Catur Anak</h1>
-          <p class="subtitle">Main berdua di 1 HP · giliran bergantian</p>
+          <p class="subtitle">Main berdua · posisi atas & bawah</p>
           ${
             last
               ? `<div class="chess-last-winner">${last}</div>`
@@ -490,16 +452,16 @@ export class KidsChessGame {
           </div>
 
           <div class="chess-setup-card">
-            <div class="chess-setup-title">👥 Mode 2 Pemain</div>
+            <div class="chess-setup-title">👥 Mode 2 Pemain (Atas–Bawah)</div>
             <label class="chess-name-field">
-              <span>⚪ Pemain Putih</span>
-              <input type="text" id="chess-name-w" maxlength="12" placeholder="Nama pemain 1" value="${escapeAttr(this.players.w.name)}" />
+              <span>⬆️ ⚫ Hitam (duduk di atas HP)</span>
+              <input type="text" id="chess-name-b" maxlength="12" placeholder="Nama pemain atas" value="${escapeAttr(this.players.b.name)}" />
             </label>
             <label class="chess-name-field">
-              <span>⚫ Pemain Hitam</span>
-              <input type="text" id="chess-name-b" maxlength="12" placeholder="Nama pemain 2" value="${escapeAttr(this.players.b.name)}" />
+              <span>⬇️ ⚪ Putih (duduk di bawah HP)</span>
+              <input type="text" id="chess-name-w" maxlength="12" placeholder="Nama pemain bawah" value="${escapeAttr(this.players.w.name)}" />
             </label>
-            <p class="chess-setup-hint">Papan berputar tiap giliran supaya bidakmu di bawah</p>
+            <p class="chess-setup-hint">HP diletakkan di tengah — Hitam atas, Putih bawah. Papan tidak diputar.</p>
           </div>
 
           <div class="rules-box">
@@ -524,13 +486,11 @@ export class KidsChessGame {
 
     const kingPos = this.inCheck ? this.findKing(this.inCheck) : null;
     const files = 'abcdefgh';
-    const { rowOrder, colOrder, flipped } = this.getDisplayOrder();
 
-    // For file/rank labels relative to viewer (bottom-left is always a1 for white view, h8 for black view)
-    const rowsHtml = rowOrder
-      .map((r, ri) => {
-        const cells = colOrder
-          .map((c, ci) => {
+    const rowsHtml = [0, 1, 2, 3, 4, 5, 6, 7]
+      .map((r) => {
+        const cells = [0, 1, 2, 3, 4, 5, 6, 7]
+          .map((c) => {
             const piece = this.board[r][c];
             const light = (r + c) % 2 === 0;
             const selected = this.selected && this.selected[0] === r && this.selected[1] === c;
@@ -541,18 +501,14 @@ export class KidsChessGame {
             const isLastTo = this.lastMove && this.lastMove.to[0] === r && this.lastMove.to[1] === c;
             const info = piece ? PIECES[piece] : null;
             const canCapture = hint && piece;
-            const showFile = ri === 7;
-            const showRank = ci === 0;
-            const fileLabel = files[c];
-            const rankLabel = String(8 - r);
             return `
               <button
                 class="chess-cell ${light ? 'light' : 'dark'} ${selected ? 'selected' : ''} ${hint ? 'hint' : ''} ${canCapture ? 'capture' : ''} ${kingCheck ? 'in-check' : ''} ${isLastFrom || isLastTo ? 'last-move' : ''}"
                 data-row="${r}" data-col="${c}"
-                aria-label="${info ? info.name : 'kosong'} ${fileLabel}${rankLabel}"
+                aria-label="${info ? info.name : 'kosong'} ${files[c]}${8 - r}"
               >
-                ${showFile ? `<span class="chess-file">${fileLabel}</span>` : ''}
-                ${showRank ? `<span class="chess-rank">${rankLabel}</span>` : ''}
+                ${r === 7 ? `<span class="chess-file">${files[c]}</span>` : ''}
+                ${c === 0 ? `<span class="chess-rank">${8 - r}</span>` : ''}
                 ${
                   info
                     ? `<span class="chess-piece-wrap h${info.height} ${info.color === 'w' ? 'white' : 'black'}">
@@ -571,26 +527,31 @@ export class KidsChessGame {
       })
       .join('');
 
-    const turnPlayer = this.players[this.turn];
-    const checkBanner =
+    const msg = this.message || '';
+    const checkText =
       this.inCheck && !this.gameOver
-        ? `<div class="chess-check-banner">⚠️ SKAK! ${this.playerLabel(this.inCheck)} harus melindungi Raja!</div>`
+        ? `⚠️ SKAK! Lindungi Raja!`
         : '';
 
-    const passOverlay = this.passBanner
-      ? `
-      <div class="chess-pass-banner ${this.passBanner.color === 'w' ? 'pass-w' : 'pass-b'}">
-        <div class="chess-pass-emoji">${this.players[this.passBanner.color].emoji}</div>
-        <div class="chess-pass-text">${this.passBanner.text}</div>
-        <div class="chess-pass-sub">Ketuk untuk lanjut</div>
-      </div>
-    `
-      : '';
+    const seatTopMsg =
+      this.turn === 'b'
+        ? checkText || msg || 'Giliranmu — ketuk bidak Hitam'
+        : checkText && this.inCheck === 'b'
+          ? checkText
+          : 'Menunggu Putih...';
 
+    const seatBottomMsg =
+      this.turn === 'w'
+        ? checkText || msg || 'Giliranmu — ketuk bidak Putih'
+        : checkText && this.inCheck === 'w'
+          ? checkText
+          : 'Menunggu Hitam...';
+
+    const promoFor = this.pendingPromotion?.color;
     const promotionOverlay = this.pendingPromotion
       ? `
       <div class="chess-overlay chess-promo-overlay">
-        <div class="chess-overlay-card chess-promo-card">
+        <div class="chess-overlay-card chess-promo-card ${promoFor === 'b' ? 'for-top' : 'for-bottom'}">
           <div class="chess-overlay-icon">✨</div>
           <h3>Pion Naik Pangkat!</h3>
           <p>${this.playerLabel(this.pendingPromotion.color)} — pilih bidak baru</p>
@@ -620,7 +581,12 @@ export class KidsChessGame {
     const overlay = this.gameOver
       ? `
       <div class="chess-overlay">
-        <div class="chess-overlay-card">
+        <div class="chess-overlay-card chess-result-top for-top">
+          <div class="chess-overlay-icon">${this.gameOver.winner === 'draw' ? '🤝' : '🏆'}</div>
+          <h3>${winnerLabel}</h3>
+          <p>${this.message}</p>
+        </div>
+        <div class="chess-overlay-card chess-result-bottom for-bottom">
           <div class="chess-overlay-icon">${this.gameOver.winner === 'draw' ? '🤝' : '🏆'}</div>
           <h3>${winnerLabel}</h3>
           <p>${this.message}</p>
@@ -633,66 +599,47 @@ export class KidsChessGame {
       : '';
 
     this.container.innerHTML = `
-      <div class="screen chess-play-screen">
-        <header class="top-bar">
-          <button class="btn-icon" data-action="back">←</button>
-          <div class="level-info">
-            <span class="level-badge chess-badge">2P Catur</span>
-            <span class="tier-label">vs lokal</span>
-          </div>
-          <button class="btn-icon chess-reset" data-action="reset" title="Reset">↺</button>
-        </header>
-
-        <div class="chess-vs-bar">
-          <div class="chess-player-chip ${this.turn === 'b' ? 'active' : ''} side-b">
-            <span class="chess-chip-emoji">${this.players.b.emoji}</span>
-            <div>
-              <strong>${escapeHtml(this.players.b.name)}</strong>
-              <small>Hitam</small>
+      <div class="screen chess-play-screen chess-seat-mode">
+        <div class="chess-seat chess-seat-top ${this.turn === 'b' ? 'active' : ''} ${this.inCheck === 'b' ? 'in-check-seat' : ''}">
+          <div class="chess-seat-inner">
+            <div class="chess-seat-head">
+              <span class="chess-seat-emoji">${this.players.b.emoji}</span>
+              <div class="chess-seat-meta">
+                <strong>${escapeHtml(this.players.b.name)}</strong>
+                <small>Hitam · atas</small>
+              </div>
+              <span class="chess-seat-turn">${this.turn === 'b' ? 'GILIRANMU' : ''}</span>
             </div>
-          </div>
-          <div class="chess-vs-mid">VS</div>
-          <div class="chess-player-chip ${this.turn === 'w' ? 'active' : ''} side-w">
-            <span class="chess-chip-emoji">${this.players.w.emoji}</span>
-            <div>
-              <strong>${escapeHtml(this.players.w.name)}</strong>
-              <small>Putih</small>
-            </div>
-          </div>
-        </div>
-
-        ${checkBanner}
-        <div class="chess-turn-banner ${this.turn === 'w' ? 'turn-w' : 'turn-b'}">
-          Giliran: <strong>${turnPlayer.emoji} ${escapeHtml(turnPlayer.name)}</strong>
-          ${flipped ? '<span class="chess-flip-tag">papan diputar</span>' : ''}
-        </div>
-        <div class="chess-message">${this.message || 'Ketuk bidak untuk mulai'}</div>
-
-        <div class="chess-captured-row">
-          <div class="chess-captured side-b" title="Dimakan ${escapeAttr(this.players.b.name)}">
-            <span class="chess-cap-label">${escapeHtml(this.players.b.name)}</span>
-            ${this.renderCapturedStrip('b')}
-          </div>
-          <div class="chess-captured side-w" title="Dimakan ${escapeAttr(this.players.w.name)}">
-            ${this.renderCapturedStrip('w')}
-            <span class="chess-cap-label">${escapeHtml(this.players.w.name)}</span>
+            <div class="chess-seat-caps">${this.renderCapturedStrip('b')}</div>
+            <div class="chess-seat-msg">${escapeHtml(seatTopMsg)}</div>
           </div>
         </div>
 
         <div class="chess-board-wrap">
+          <button class="chess-mini-exit" data-action="back" title="Menu">←</button>
+          <button class="chess-mini-reset" data-action="reset" title="Reset">↺</button>
           <div class="chess-table">
             <div class="chess-board-frame">
-              <div class="chess-board ${flipped ? 'flipped' : ''}">${rowsHtml}</div>
+              <div class="chess-board">${rowsHtml}</div>
             </div>
           </div>
         </div>
 
-        <div class="chess-legend">
-          <span>👥 Giliran bergantian</span>
-          <span>🔄 Papan ikut berputar</span>
-          <span>🐣 Naik pangkat</span>
+        <div class="chess-seat chess-seat-bottom ${this.turn === 'w' ? 'active' : ''} ${this.inCheck === 'w' ? 'in-check-seat' : ''}">
+          <div class="chess-seat-inner">
+            <div class="chess-seat-head">
+              <span class="chess-seat-emoji">${this.players.w.emoji}</span>
+              <div class="chess-seat-meta">
+                <strong>${escapeHtml(this.players.w.name)}</strong>
+                <small>Putih · bawah</small>
+              </div>
+              <span class="chess-seat-turn">${this.turn === 'w' ? 'GILIRANMU' : ''}</span>
+            </div>
+            <div class="chess-seat-caps">${this.renderCapturedStrip('w')}</div>
+            <div class="chess-seat-msg">${escapeHtml(seatBottomMsg)}</div>
+          </div>
         </div>
-        ${passOverlay}
+
         ${promotionOverlay}
         ${overlay}
       </div>
@@ -702,14 +649,6 @@ export class KidsChessGame {
       btn.addEventListener('click', () =>
         this.onSquareClick(Number(btn.dataset.row), Number(btn.dataset.col))
       );
-    });
-    this.container.querySelector('.chess-pass-banner')?.addEventListener('click', () => {
-      this.passBanner = null;
-      if (this.passTimer) {
-        clearTimeout(this.passTimer);
-        this.passTimer = null;
-      }
-      this.render();
     });
     this.container.querySelectorAll('[data-promote]').forEach((el) => {
       el.addEventListener('click', () => this.choosePromotion(el.dataset.promote));
