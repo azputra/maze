@@ -13,7 +13,7 @@ export class App {
       { id: 'maze', icon: '🌀', title: 'Maze Quest', desc: '50 level labirin', cls: 'maze' },
       { id: 'spot', icon: '🔍', title: 'Cari Beda', desc: 'Temukan perbedaan', cls: 'spot' },
       { id: 'flip', icon: '🃏', title: 'Flip Match', desc: 'Cocokkan gambar', cls: 'flip' },
-      { id: 'chess', icon: '♟️', title: 'Catur Anak', desc: 'Papan 3D · naik pangkat', cls: 'chess' },
+      { id: 'chess', icon: '♟️', title: 'Catur Anak', desc: 'Main berdua · naik pangkat', cls: 'chess', mp: '2' },
       { id: 'ball', icon: '⚽', title: 'Tebak Bola', desc: '50 level', cls: 'ball' },
       { id: 'balloon', icon: '🎈', title: 'Pop Balon', desc: 'Pop warna target', cls: 'balloon' },
       { id: 'count', icon: '🔢', title: 'Hitung Benda', desc: 'Hitung emoji', cls: 'count' },
