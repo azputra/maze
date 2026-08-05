@@ -30,15 +30,16 @@ export class TraceLinesGame {
   }
 
   startLevel(level) {
+    this.cleanup();
     this.level = level;
     this.strokes = [];
     this.currentStroke = [];
     this.screen = 'play';
     this.render();
-    requestAnimationFrame(() => this.setupCanvas());
   }
 
   setupCanvas() {
+    this.cleanup();
     const canvas = this.container.querySelector('.trace-canvas');
     const wrap = this.container.querySelector('.trace-canvas-wrap');
     if (!canvas || !wrap) return;
@@ -142,7 +143,7 @@ export class TraceLinesGame {
     if (pct >= 0.72) {
       const stars = pct >= 0.9 ? 3 : pct >= 0.8 ? 2 : 1;
       this.progress.stars[this.level] = Math.max(this.progress.stars[this.level] || 0, stars);
-      if (this.level >= this.progress.unlocked) this.progress.unlocked = this.level + 1;
+      if (this.level >= this.progress.unlocked) this.progress.unlocked = Math.min(this.level + 1, TOTAL_TRACE_LEVELS);
       this.saveProgress();
     }
   }
@@ -210,7 +211,10 @@ export class TraceLinesGame {
   }
 
   cleanup() {
-    if (this._resize) window.removeEventListener('resize', this._resize);
+    if (this._resize) {
+      window.removeEventListener('resize', this._resize);
+      this._resize = null;
+    }
   }
 
   render() {

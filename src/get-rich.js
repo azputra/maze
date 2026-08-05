@@ -19,6 +19,7 @@ export class GetRichGame {
   constructor(container, onExit) {
     this.container = container;
     this.onExit = onExit;
+    this.destroyed = false;
     this.screen = 'menu';
     this.playerCount = 2;
     this.players = [];
@@ -70,10 +71,13 @@ export class GetRichGame {
   }
 
   showToast(text, type = 'info') {
+    if (this.destroyed) return;
     this.toast = text;
     this.toastType = type;
     this.render();
-    setTimeout(() => {
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      if (this.destroyed) return;
       if (this.toast === text) {
         this.toast = '';
         this.render();
@@ -357,6 +361,11 @@ export class GetRichGame {
         resolve();
       };
     });
+    if (this._pendingLand) {
+      this._pendingLand = false;
+      await this.landOnTile(player, { fromCard: true });
+      return;
+    }
     this.checkWin();
     if (!this.winner && !player.bankrupt && !this.rollAgain) this.finishTurn();
   }
@@ -387,10 +396,16 @@ export class GetRichGame {
       const dir = card.move > 0 ? 1 : -1;
       for (let i = 0; i < steps; i++) {
         player.pos = (player.pos + dir + TILES.length) % TILES.length;
+        if (dir > 0 && player.pos === 0) {
+          player.money += PASS_GO_BONUS;
+          this.showToast(`Lewat MULAI +${formatMoney(PASS_GO_BONUS)}`, 'good');
+        }
       }
+      this._pendingLand = true;
     } else if (card.goStart) {
       player.pos = 0;
       player.money += PASS_GO_BONUS;
+      this._pendingLand = true;
     } else if (card.goJail) {
       player.pos = JAIL_POS;
       player.inJail = true;
@@ -441,6 +456,7 @@ export class GetRichGame {
   }
 
   render() {
+    if (this.destroyed) return;
     if (this.screen === 'menu') this.renderMenu();
     else if (this.screen === 'setup') this.renderSetup();
     else if (this.screen === 'play') this.renderPlay();
@@ -659,7 +675,12 @@ export class GetRichGame {
     });
   }
 
-  destroy() {}
+  destroy() {
+    this.destroyed = true;
+    this.overlay = null;
+    this._cardDone = null;
+    clearTimeout(this._toastTimer);
+  }
 }
 
 function sleep(ms) {

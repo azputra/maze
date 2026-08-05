@@ -50,9 +50,15 @@ export class SpotDifferenceGame {
     this.render();
   }
 
-  onTap(itemId, side) {
+  onTap(itemId, side, ev) {
     const diffIds = getDiffIds(this.level);
-    if (!diffIds.includes(itemId) || this.found.has(itemId)) return;
+    if (!diffIds.includes(itemId) || this.found.has(itemId)) {
+      const panel = this.container.querySelector(`.spot-panel[data-side="${side}"]`) || this.container.querySelector('.spot-images');
+      panel?.classList.add('spot-miss');
+      clearTimeout(this._missTimer);
+      this._missTimer = setTimeout(() => panel?.classList.remove('spot-miss'), 280);
+      return;
+    }
 
     this.found.add(itemId);
     this.render();
@@ -65,7 +71,8 @@ export class SpotDifferenceGame {
       }
       this.progress.completed[key] = { time: this.elapsed, date: Date.now() };
       this.saveProgress();
-      setTimeout(() => {
+      this._winTimer = setTimeout(() => {
+        if (this.destroyed) return;
         this.screen = 'win';
         this.render();
       }, 600);
@@ -196,11 +203,11 @@ export class SpotDifferenceGame {
           <button class="hint-btn" data-action="hint">💡 <span class="hint-count">${this.hints}</span></button>
         </div>
         <div class="spot-images">
-          <div class="spot-panel">
+          <div class="spot-panel" data-side="a">
             <span class="spot-label">Gambar A</span>
             ${this.renderScene(this.level, false, 'a')}
           </div>
-          <div class="spot-panel">
+          <div class="spot-panel" data-side="b">
             <span class="spot-label">Gambar B</span>
             ${this.renderScene(this.level, true, 'b')}
           </div>
@@ -208,7 +215,7 @@ export class SpotDifferenceGame {
       </div>
     `;
 
-    this.container.querySelectorAll('.scene-item.is-target:not(.found)').forEach((btn) => {
+    this.container.querySelectorAll('.scene-item:not(.found)').forEach((btn) => {
       btn.addEventListener('click', () => this.onTap(btn.dataset.item, btn.dataset.side));
     });
     this.bindActions();
@@ -265,7 +272,10 @@ export class SpotDifferenceGame {
   }
 
   destroy() {
+    this.destroyed = true;
     clearInterval(this.timerId);
+    clearTimeout(this._winTimer);
+    clearTimeout(this._missTimer);
   }
 }
 

@@ -7,5 +7,7 @@ const app = new App(document.getElementById('app'));
 registerSW({ immediate: true });
 
 window.addEventListener('resize', () => {
-  if (app.currentGame?.render) app.currentGame.render();
+  if (typeof app.currentGame?.onResize === 'function') {
+    app.currentGame.onResize();
+  }
 });

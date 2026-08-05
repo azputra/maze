@@ -61,7 +61,7 @@ export class NumberOrderGame {
       if (!prev || this.elapsed < prev) this.progress.bestTimes[this.level] = this.elapsed;
       const stars = this.elapsed < this.cfg.count * 1500 ? 3 : this.elapsed < this.cfg.count * 2500 ? 2 : 1;
       this.progress.stars[this.level] = Math.max(this.progress.stars[this.level] || 0, stars);
-      if (this.level >= this.progress.unlocked) this.progress.unlocked = this.level + 1;
+      if (this.level >= this.progress.unlocked) this.progress.unlocked = Math.min(this.level + 1, TOTAL_LEVELS);
       this.saveProgress();
       this.screen = 'win';
       this.render();

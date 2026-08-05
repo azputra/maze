@@ -11,6 +11,7 @@ export class SquidLightGame {
   constructor(container, onExit) {
     this.container = container;
     this.onExit = onExit;
+    this.destroyed = false;
     this.screen = 'menu';
     this.playerCount = 2;
     this.players = [];
@@ -23,7 +24,17 @@ export class SquidLightGame {
     this.phaseTimer = 0;
     this.redSnapshot = {};
     this.caughtFlash = null;
+    this._timers = [];
     this.render();
+  }
+
+  later(fn, ms) {
+    const id = setTimeout(() => {
+      if (this.destroyed) return;
+      fn();
+    }, ms);
+    this._timers.push(id);
+    return id;
   }
 
   setupGame(count) {
@@ -40,11 +51,11 @@ export class SquidLightGame {
     this.message = 'Bersiap...';
     this.screen = 'play';
     this.render();
-    setTimeout(() => this.startRound(), 1500);
+    this.later(() => this.startRound(), 1500);
   }
 
   startRound() {
-    if (this.winner) return;
+    if (this.destroyed || this.winner) return;
     this.phase = 'green';
     this.phaseTimer = GREEN_MIN + Math.random() * (GREEN_MAX - GREEN_MIN);
     this.message = '🟢 LAMPU HIJAU — MAJU!';
@@ -91,6 +102,8 @@ export class SquidLightGame {
       return;
     }
 
+    if (this.phase === 'resolve') return;
+
     if (this.phase === 'green') {
       const speed = 0.00035 * dt;
       this.players.forEach((p) => {
@@ -120,6 +133,8 @@ export class SquidLightGame {
   }
 
   endRed() {
+    if (this.phase !== 'red') return;
+    this.phase = 'resolve';
     const caught = this.players.filter((p) => !p.out && p.caught);
     caught.forEach((p) => {
       p.progress = 0;
@@ -134,9 +149,9 @@ export class SquidLightGame {
     }
     this.render();
 
-    setTimeout(() => {
+    this.later(() => {
       this.caughtFlash = null;
-      if (!this.winner) this.startRound();
+      if (!this.winner && !this.destroyed) this.startRound();
     }, caught.length ? 2000 : 800);
   }
 
@@ -243,7 +258,7 @@ export class SquidLightGame {
       const id = Number(btn.dataset.forward);
       const on = (e) => {
         e.preventDefault();
-        if (this.phase !== 'green' || this.winner) return;
+        if (this.winner || (this.phase !== 'green' && this.phase !== 'red')) return;
         this.keys[id] = true;
         btn.classList.add('pressed');
       };
@@ -263,10 +278,18 @@ export class SquidLightGame {
 
   cleanup() {
     cancelAnimationFrame(this.raf);
+    this.raf = null;
     this.keys = {};
+    this._timers.forEach(clearTimeout);
+    this._timers = [];
+    if (this._resize) {
+      window.removeEventListener('resize', this._resize);
+      this._resize = null;
+    }
   }
 
   render() {
+    if (this.destroyed) return;
     if (this.screen === 'menu') this.renderMenu();
     else if (this.screen === 'setup') this.renderSetup();
     else if (this.screen === 'play') this.renderPlay();
@@ -366,6 +389,7 @@ export class SquidLightGame {
       this.h = setup.h;
       this.draw();
     };
+    if (this._resize) window.removeEventListener('resize', this._resize);
     resize();
     this._resize = resize;
     window.addEventListener('resize', resize);
@@ -397,8 +421,9 @@ export class SquidLightGame {
   }
 
   destroy() {
+    this.destroyed = true;
+    this.screen = 'menu';
     this.cleanup();
-    if (this._resize) window.removeEventListener('resize', this._resize);
-    speechSynthesis.cancel();
+    try { speechSynthesis.cancel(); } catch {}
   }
 }

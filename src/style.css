@@ -607,9 +607,24 @@ body {
   font-weight: 600;
 }
 
+.hub-mp-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.pwa-hint.is-hidden {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  .pwa-hint { display: none; }
+}
+
 .game-card-icon {
   font-size: 1.6rem;
-  margin-bottom: 4px;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .game-card-title {
@@ -683,6 +698,19 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   min-height: 0;
+}
+
+.spot-panel.spot-miss {
+  animation: spot-miss-shake 0.28s ease;
+  outline: 2px solid #ef4444;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+@keyframes spot-miss-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
 @media (min-width: 600px) {
@@ -3051,6 +3079,12 @@ body {
   background: var(--surface);
   border-bottom: 1px solid var(--surface2);
   flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.balloon-target.wrong {
+  background: rgba(239, 68, 68, 0.35);
+  animation: spot-miss-shake 0.28s ease;
 }
 
 .balloon-target-label {

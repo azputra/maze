@@ -37,6 +37,7 @@ export class App {
           <div class="hub-logo">🎮</div>
           <h1>Game Anak</h1>
           <p class="subtitle">Ketuk game untuk main · ${games.length} permainan</p>
+          <p class="hub-mp-note">Badge <strong>2P</strong> = bisa main berdua di 1 HP</p>
           <p class="pwa-hint" id="pwa-hint">📲 Bisa di-install ke layar HP</p>
           <div class="game-cards">
             ${games
@@ -63,65 +64,82 @@ export class App {
     this.container.querySelectorAll('[data-game]').forEach((btn) => {
       btn.addEventListener('click', () => this.launchGame(btn.dataset.game));
     });
+
+    const hint = this.container.querySelector('#pwa-hint');
+    if (hint && (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone)) {
+      hint.classList.add('is-hidden');
+    }
   }
 
   async launchGame(name) {
+    if (this.currentGame?.destroy) this.currentGame.destroy();
+    this.currentGame = null;
     this.container.innerHTML = '<div class="screen loading-screen"><div class="loading-spinner">🎮</div></div>';
+    const token = Symbol('launch');
+    this._launchToken = token;
+
+    const assign = (game) => {
+      if (this._launchToken !== token) {
+        game.destroy?.();
+        return;
+      }
+      this.currentGame = game;
+    };
 
     if (name === 'maze') {
       const { MazeGame } = await import('./maze-game.js');
-      this.currentGame = new MazeGame(this.container, () => this.showHub());
+      assign(new MazeGame(this.container, () => this.showHub()));
     } else if (name === 'spot') {
       const { SpotDifferenceGame } = await import('./spot-difference.js');
-      this.currentGame = new SpotDifferenceGame(this.container, () => this.showHub());
+      assign(new SpotDifferenceGame(this.container, () => this.showHub()));
     } else if (name === 'flip') {
       const { FlipMatchGame } = await import('./flip-match.js');
-      this.currentGame = new FlipMatchGame(this.container, () => this.showHub());
+      assign(new FlipMatchGame(this.container, () => this.showHub()));
     } else if (name === 'chess') {
       const { KidsChessGame } = await import('./kids-chess.js');
-      this.currentGame = new KidsChessGame(this.container, () => this.showHub());
+      assign(new KidsChessGame(this.container, () => this.showHub()));
     } else if (name === 'ball') {
       const { BallGuessGame } = await import('./ball-guess.js');
-      this.currentGame = new BallGuessGame(this.container, () => this.showHub());
+      assign(new BallGuessGame(this.container, () => this.showHub()));
     } else if (name === 'balloon') {
       const { BalloonPopGame } = await import('./balloon-pop.js');
-      this.currentGame = new BalloonPopGame(this.container, () => this.showHub());
+      assign(new BalloonPopGame(this.container, () => this.showHub()));
     } else if (name === 'count') {
       const { CountGame } = await import('./count-game.js');
-      this.currentGame = new CountGame(this.container, () => this.showHub());
+      assign(new CountGame(this.container, () => this.showHub()));
     } else if (name === 'star') {
       const { StarCatchGame } = await import('./star-catch.js');
-      this.currentGame = new StarCatchGame(this.container, () => this.showHub());
+      assign(new StarCatchGame(this.container, () => this.showHub()));
     } else if (name === 'whack') {
       const { WhackGame } = await import('./whack-game.js');
-      this.currentGame = new WhackGame(this.container, () => this.showHub());
+      assign(new WhackGame(this.container, () => this.showHub()));
     } else if (name === 'order') {
       const { NumberOrderGame } = await import('./number-order.js');
-      this.currentGame = new NumberOrderGame(this.container, () => this.showHub());
+      assign(new NumberOrderGame(this.container, () => this.showHub()));
     } else if (name === 'snl') {
       const { SnakesLaddersGame } = await import('./snakes-ladders.js');
-      this.currentGame = new SnakesLaddersGame(this.container, () => this.showHub());
+      assign(new SnakesLaddersGame(this.container, () => this.showHub()));
     } else if (name === 'race') {
       const { CarRaceGame } = await import('./car-race.js');
-      this.currentGame = new CarRaceGame(this.container, () => this.showHub());
+      assign(new CarRaceGame(this.container, () => this.showHub()));
     } else if (name === 'catch') {
       const { CatchGame } = await import('./catch-game.js');
-      this.currentGame = new CatchGame(this.container, () => this.showHub());
+      assign(new CatchGame(this.container, () => this.showHub()));
     } else if (name === 'puzzle') {
       const { PuzzleRaceGame } = await import('./puzzle-race.js');
-      this.currentGame = new PuzzleRaceGame(this.container, () => this.showHub());
+      assign(new PuzzleRaceGame(this.container, () => this.showHub()));
     } else if (name === 'simon') {
       const { SimonSaysGame } = await import('./simon-says.js');
-      this.currentGame = new SimonSaysGame(this.container, () => this.showHub());
+      assign(new SimonSaysGame(this.container, () => this.showHub()));
     } else if (name === 'getrich') {
       const { GetRichGame } = await import('./get-rich.js');
-      this.currentGame = new GetRichGame(this.container, () => this.showHub());
+      assign(new GetRichGame(this.container, () => this.showHub()));
     } else if (name === 'trace') {
       const { TraceLinesGame } = await import('./trace-lines.js');
-      this.currentGame = new TraceLinesGame(this.container, () => this.showHub());
+      assign(new TraceLinesGame(this.container, () => this.showHub()));
     } else if (name === 'squid') {
       const { SquidLightGame } = await import('./squid-light.js');
-      this.currentGame = new SquidLightGame(this.container, () => this.showHub());
+      assign(new SquidLightGame(this.container, () => this.showHub()));
     }
   }
 }

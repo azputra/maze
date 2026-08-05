@@ -73,7 +73,7 @@ export class BalloonPopGame {
       const dt = Math.min((t - this.lastTime) / 1000, 0.05);
       this.lastTime = t;
       this.update(dt);
-      this.renderPlay();
+      this.syncBalloons();
       if (this.timeLeft > 0 && this.score < this.target) {
         this.raf = requestAnimationFrame(loop);
       } else {
@@ -111,17 +111,28 @@ export class BalloonPopGame {
     if (b.color.id === this.targetColor.id) {
       this.score++;
       if (this.score >= this.target) this.endLevel();
+    } else {
+      this.flashWrong = true;
+      this.score = Math.max(0, this.score - 1);
+      clearTimeout(this._wrongTimer);
+      this._wrongTimer = setTimeout(() => {
+        this.flashWrong = false;
+        const target = this.container.querySelector('.balloon-target');
+        target?.classList.remove('wrong');
+      }, 400);
+      this.container.querySelector('.balloon-target')?.classList.add('wrong');
     }
-    this.renderPlay();
+    this.syncBalloons();
   }
 
   endLevel() {
+    if (this.screen !== 'play') return;
     cancelAnimationFrame(this.raf);
     const won = this.score >= this.target;
     if (won) {
       const stars = this.timeLeft > this.cfg.time * 0.5 ? 3 : this.timeLeft > this.cfg.time * 0.25 ? 2 : 1;
       this.progress.stars[this.level] = Math.max(this.progress.stars[this.level] || 0, stars);
-      if (this.level >= this.progress.unlocked) this.progress.unlocked = this.level + 1;
+      if (this.level >= this.progress.unlocked) this.progress.unlocked = Math.min(this.level + 1, TOTAL_LEVELS);
       this.saveProgress();
       this.screen = 'win';
     } else {
@@ -191,45 +202,61 @@ export class BalloonPopGame {
   }
 
   renderPlay() {
-    if (!this.container.querySelector('.balloon-play-screen')) {
-      this.container.innerHTML = `
-        <div class="screen balloon-play-screen">
-          <header class="top-bar">
-            <button class="btn-icon" data-action="levels">←</button>
-            <div class="level-info">
-              <span class="level-badge balloon-badge">Level ${this.level}</span>
-              <span class="tier-label">${this.score}/${this.target} balon</span>
-            </div>
-            <span class="stat-mini balloon-timer">${Math.ceil(this.timeLeft)}s</span>
-          </header>
-          <div class="balloon-target">
-            <span class="balloon-target-label">Pop warna:</span>
-            <span class="balloon-target-color" style="background:${this.targetColor.bg}">${this.targetColor.emoji} ${this.targetColor.name}</span>
+    this.container.innerHTML = `
+      <div class="screen balloon-play-screen">
+        <header class="top-bar">
+          <button class="btn-icon" data-action="levels">←</button>
+          <div class="level-info">
+            <span class="level-badge balloon-badge">Level ${this.level}</span>
+            <span class="tier-label">${this.score}/${this.target} balon</span>
           </div>
-          <div class="balloon-field"></div>
+          <span class="stat-mini balloon-timer">${Math.ceil(this.timeLeft)}s</span>
+        </header>
+        <div class="balloon-target">
+          <span class="balloon-target-label">Pop warna:</span>
+          <span class="balloon-target-color" style="background:${this.targetColor.bg}">${this.targetColor.emoji} ${this.targetColor.name}</span>
         </div>
-      `;
-      this.bindActions();
-    }
+        <div class="balloon-field"></div>
+      </div>
+    `;
+    this.bindActions();
+    this.syncBalloons(true);
+  }
+
+  syncBalloons(force = false) {
     const field = this.container.querySelector('.balloon-field');
     const timer = this.container.querySelector('.balloon-timer');
     const tier = this.container.querySelector('.tier-label');
     if (timer) timer.textContent = `${Math.ceil(this.timeLeft)}s`;
     if (tier) tier.textContent = `${this.score}/${this.target} balon`;
     if (!field) return;
-    field.innerHTML = this.balloons
-      .map(
-        (b) => `
-      <button class="balloon-item ${b.popped ? 'popped' : ''}" data-id="${b.id}"
-        style="left:${b.x * 100}%;top:${b.y * 100}%;--bc:${b.color.bg}">
-        🎈
-      </button>
-    `
-      )
-      .join('');
-    field.querySelectorAll('.balloon-item:not(.popped)').forEach((btn) => {
-      btn.onclick = () => this.popBalloon(btn.dataset.id);
+
+    const alive = this.balloons.filter((b) => !b.popped);
+    const existing = new Map(
+      [...field.querySelectorAll('.balloon-item')].map((el) => [el.dataset.id, el])
+    );
+    const keep = new Set(alive.map((b) => b.id));
+
+    existing.forEach((el, id) => {
+      if (!keep.has(id)) el.remove();
     });
+
+    alive.forEach((b) => {
+      let el = existing.get(b.id);
+      if (!el) {
+        el = document.createElement('button');
+        el.className = 'balloon-item';
+        el.dataset.id = b.id;
+        el.textContent = '🎈';
+        el.style.setProperty('--bc', b.color.bg);
+        el.onclick = () => this.popBalloon(b.id);
+        field.appendChild(el);
+      }
+      el.style.left = `${b.x * 100}%`;
+      el.style.top = `${b.y * 100}%`;
+    });
+
+    if (force && !alive.length) field.innerHTML = '';
   }
 
   renderWin(won) {

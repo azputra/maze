@@ -5,7 +5,7 @@ export { PLAYER_SETUP };
 export const START_MONEY = 15000;
 export const PASS_GO_BONUS = 2000;
 export const WIN_MONEY = 80000;
-export const JAIL_POS = 10;
+export const JAIL_POS = 9;
 export const MAX_UPGRADE = 2;
 export const UPGRADE_COST_RATIO = 0.6;
 

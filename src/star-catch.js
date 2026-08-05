@@ -123,7 +123,10 @@ export class StarCatchGame {
         if (item.bad) this.score = Math.max(0, this.score - 1);
         else {
           this.score++;
-          if (this.score >= this.target) this.endLevel();
+          if (this.score >= this.target) {
+            this.endLevel();
+            return;
+          }
         }
       }
     });
@@ -158,12 +161,15 @@ export class StarCatchGame {
   }
 
   endLevel() {
+    if (this.screen !== 'play') return;
     cancelAnimationFrame(this.raf);
     const won = this.score >= this.target;
     if (won) {
       const stars = this.timeLeft > this.cfg.time * 0.4 ? 3 : 2;
       this.progress.stars[this.level] = Math.max(this.progress.stars[this.level] || 0, stars);
-      if (this.level >= this.progress.unlocked) this.progress.unlocked = this.level + 1;
+      if (this.level >= this.progress.unlocked) {
+        this.progress.unlocked = Math.min(this.level + 1, TOTAL_LEVELS);
+      }
       this.saveProgress();
       this.screen = 'win';
     } else {

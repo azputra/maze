@@ -34,9 +34,12 @@ export class MazeGame {
   }
 
   bindEvents() {
-    window.addEventListener('keydown', (e) => this.onKey(e));
-    this.container.addEventListener('touchstart', (e) => this.onTouchStart(e), { passive: true });
-    this.container.addEventListener('touchend', (e) => this.onTouchEnd(e), { passive: true });
+    this._onKey = (e) => this.onKey(e);
+    this._onTouchStart = (e) => this.onTouchStart(e);
+    this._onTouchEnd = (e) => this.onTouchEnd(e);
+    window.addEventListener('keydown', this._onKey);
+    this.container.addEventListener('touchstart', this._onTouchStart, { passive: true });
+    this.container.addEventListener('touchend', this._onTouchEnd, { passive: true });
   }
 
   onKey(e) {
@@ -302,6 +305,9 @@ export class MazeGame {
 
   destroy() {
     clearInterval(this.timerId);
+    if (this._onKey) window.removeEventListener('keydown', this._onKey);
+    if (this._onTouchStart) this.container.removeEventListener('touchstart', this._onTouchStart);
+    if (this._onTouchEnd) this.container.removeEventListener('touchend', this._onTouchEnd);
   }
 }
 
