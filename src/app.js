@@ -5,6 +5,7 @@ export class App {
     this.showHub();
   }
 
+
   showHub() {
     if (this.currentGame?.destroy) this.currentGame.destroy();
     this.currentGame = null;
